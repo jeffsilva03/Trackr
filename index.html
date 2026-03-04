@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRACKR — Rastreamento de Encomendas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/TextPlugin.min.js"></script>
+<style>
+:root {
+  --bg:#050608;--surface:#0d0f12;--card:#111318;--border:#1e2229;
+  --accent:#e8ff47;--accent2:#00d4ff;--text:#f0f2f5;--muted:#5a6070;
+  --font-d:'Bebas Neue',sans-serif;--font-b:'DM Sans',sans-serif;--font-m:'DM Mono',monospace;
+  --r:12px;--r2:24px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);font-size:16px;line-height:1.6;overflow-x:hidden;cursor:none}
+#cursor-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%)}
+#cursor-ring{width:36px;height:36px;border:1.5px solid rgba(232,255,71,.45);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .25s,height .25s,border-color .25s}
+#grain{position:fixed;inset:-200%;width:400%;height:400%;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.028;pointer-events:none;z-index:9000;animation:grain-shift 8s steps(2) infinite}
+@keyframes grain-shift{0%{transform:translate(0,0)}25%{transform:translate(-2%,-3%)}50%{transform:translate(1%,2%)}75%{transform:translate(3%,-1%)}100%{transform:translate(0,0)}}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(232,255,71,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(232,255,71,.03) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 60% at 50% 20%,black 0%,transparent 80%)}
+.container{max-width:1200px;margin:0 auto;padding:0 32px}
+header{position:fixed;top:0;left:0;right:0;z-index:100;padding:20px 0}
+header::before{content:'';position:absolute;inset:0;backdrop-filter:blur(20px);background:linear-gradient(to bottom,rgba(5,6,8,.9),transparent);border-bottom:1px solid transparent;transition:border-color .4s}
+header.scrolled::before{border-color:var(--border)}
+nav{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-mark{width:36px;height:36px;background:var(--accent);border-radius:8px;display:grid;place-items:center}
+.logo-mark svg{color:#000}
+.logo-text{font-family:var(--font-d);font-size:26px;letter-spacing:3px;color:var(--text)}
+.logo-text span{color:var(--accent)}
+.nav-links{display:flex;align-items:center;gap:8px;list-style:none}
+.nav-links a{font-size:13px;font-weight:500;letter-spacing:.5px;color:var(--muted);text-decoration:none;padding:8px 16px;border-radius:50px;transition:color .3s,background .3s}
+.nav-links a:hover{color:var(--text);background:var(--border)}
+.btn-admin{font-size:13px!important;font-weight:600!important;color:#000!important;background:var(--accent)!important;padding:9px 20px!important;border-radius:50px!important;transition:transform .2s,box-shadow .2s!important}
+.btn-admin:hover{transform:translateY(-1px)!important;box-shadow:0 8px 24px rgba(232,255,71,.35)!important}
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding-top:80px}
+.orb{position:absolute;border-radius:50%;filter:blur(120px);pointer-events:none}
+.orb-1{width:600px;height:600px;background:radial-gradient(circle,rgba(232,255,71,.12),transparent 70%);top:-200px;right:-100px}
+.orb-2{width:500px;height:500px;background:radial-gradient(circle,rgba(0,212,255,.08),transparent 70%);bottom:-100px;left:-150px}
+.hero-inner{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;width:100%}
+.hero-left{padding:60px 0}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:50px;background:rgba(232,255,71,.08);border:1px solid rgba(232,255,71,.2);font-size:12px;font-weight:600;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:32px}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.hero-title{font-family:var(--font-d);font-size:clamp(56px,7vw,96px);line-height:.95;letter-spacing:2px;margin-bottom:28px}
+.hero-title .line{display:block;overflow:hidden}
+.hero-title .line-accent{color:var(--accent)}
+.hero-title .line-outline{-webkit-text-stroke:1.5px rgba(240,242,245,.25);color:transparent}
+.hero-sub{font-size:17px;font-weight:300;line-height:1.7;color:rgba(240,242,245,.6);max-width:440px;margin-bottom:48px}
+.hero-stats{display:flex;gap:40px;margin-bottom:56px}
+.stat-num{font-family:var(--font-d);font-size:40px;line-height:1;color:var(--accent);display:block}
+.stat-label{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:4px;display:block}
+.search-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:40px;position:relative;overflow:hidden}
+.search-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(232,255,71,.04),transparent 50%);pointer-events:none}
+.search-card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.search-card-label{font-size:12px;font-weight:600;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.search-card-title{font-family:var(--font-d);font-size:36px;letter-spacing:1px;margin-bottom:32px}
+.search-tabs{display:flex;gap:0;background:var(--surface);border-radius:10px;padding:4px;margin-bottom:28px}
+.search-tab{flex:1;padding:10px;border:none;background:transparent;font-family:var(--font-b);font-size:14px;font-weight:500;color:var(--muted);border-radius:7px;cursor:none;transition:all .25s}
+.search-tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.search-field{position:relative;margin-bottom:16px}
+.search-field-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--muted);transition:color .3s}
+.search-field-input{width:100%;padding:18px 18px 18px 52px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font-m);font-size:15px;letter-spacing:1px;outline:none;transition:border-color .3s,box-shadow .3s}
+.search-field-input::placeholder{color:var(--muted);letter-spacing:1px}
+.search-field-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(232,255,71,.1)}
+.input-format{font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:20px;font-family:var(--font-m)}
+.btn-search{width:100%;padding:18px;background:var(--accent);border:none;border-radius:var(--r);color:#000;font-family:var(--font-b);font-size:15px;font-weight:700;letter-spacing:1px;cursor:none;position:relative;overflow:hidden;transition:transform .2s,box-shadow .3s}
+.btn-search:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(232,255,71,.4)}
+.btn-search-inner{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;z-index:1}
+.search-result{margin-top:24px;border-top:1px solid var(--border);padding-top:24px;display:none}
+.search-result.visible{display:block}
+.result-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px}
+.result-code{font-family:var(--font-m);font-size:12px;color:var(--accent);letter-spacing:2px}
+.result-name{font-weight:600;font-size:16px;margin-top:4px}
+.result-badge{font-size:11px;font-weight:700;letter-spacing:1.5px;padding:5px 12px;border-radius:50px;background:rgba(232,255,71,.12);color:var(--accent);border:1px solid rgba(232,255,71,.25);text-transform:uppercase}
+/* Múltiplos pedidos */
+.pedidos-list{display:flex;flex-direction:column;gap:16px}
+.pedido-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;cursor:pointer;transition:border-color .2s}
+.pedido-item:hover{border-color:rgba(232,255,71,.3)}
+.timeline{position:relative;display:flex;flex-direction:column;gap:0}
+.timeline-track{position:absolute;left:15px;top:16px;bottom:16px;width:2px;background:var(--border)}
+.timeline-progress{position:absolute;left:0;top:0;width:100%;background:linear-gradient(to bottom,var(--accent),rgba(232,255,71,.3));transition:height .8s cubic-bezier(.34,1.56,.64,1)}
+.step{display:flex;align-items:flex-start;gap:20px;padding:12px 0;position:relative;z-index:1}
+.step-dot{width:32px;height:32px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:2px solid var(--border);transition:all .4s}
+.step.done .step-dot{background:var(--accent);border-color:var(--accent)}
+.step.active .step-dot{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 4px rgba(232,255,71,.2);animation:step-pulse 2s infinite}
+@keyframes step-pulse{0%,100%{box-shadow:0 0 0 4px rgba(232,255,71,.2)}50%{box-shadow:0 0 0 8px rgba(232,255,71,.05)}}
+.step-dot svg{width:14px;height:14px}
+.step.done .step-dot svg{color:#000}
+.step.pending .step-dot svg{color:var(--muted)}
+.step.active .step-dot svg{color:var(--accent)}
+.step-info{flex:1;padding-top:6px}
+.step-label{font-size:14px;font-weight:500;transition:color .3s}
+.step.done .step-label{color:var(--text)}
+.step.active .step-label{color:var(--accent);font-weight:600}
+.step.pending .step-label{color:var(--muted)}
+.step-time{font-size:11px;color:var(--muted);font-family:var(--font-m);margin-top:2px}
+.search-error{display:none;margin-top:20px;padding:14px 18px;background:rgba(255,71,71,.08);border:1px solid rgba(255,71,71,.2);border-radius:var(--r);color:#ff9090;font-size:14px}
+.search-error.visible{display:flex;align-items:center;gap:10px}
+.section-how{padding:140px 0;position:relative}
+.section-eyebrow{font-size:12px;font-weight:700;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:16px;display:block}
+.section-title{font-family:var(--font-d);font-size:clamp(40px,5vw,68px);line-height:1;letter-spacing:1px;margin-bottom:64px}
+.section-title em{color:var(--accent);font-style:normal}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.how-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:36px;position:relative;overflow:hidden;transition:border-color .4s,transform .4s}
+.how-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(232,255,71,.04),transparent);opacity:0;transition:opacity .4s}
+.how-card:hover{border-color:rgba(232,255,71,.25);transform:translateY(-4px)}
+.how-card:hover::before{opacity:1}
+.how-num{font-family:var(--font-d);font-size:80px;line-height:1;color:rgba(232,255,71,.07);letter-spacing:2px;position:absolute;top:16px;right:24px}
+.how-icon{width:52px;height:52px;background:rgba(232,255,71,.08);border:1px solid rgba(232,255,71,.15);border-radius:14px;display:grid;place-items:center;margin-bottom:24px;color:var(--accent)}
+.how-card h3{font-size:18px;font-weight:600;margin-bottom:12px}
+.how-card p{font-size:14px;color:var(--muted);line-height:1.7}
+.section-stages{padding:100px 0 140px;background:linear-gradient(to bottom,transparent,rgba(13,15,18,.8),transparent)}
+.stages-wrapper{position:relative;display:flex;flex-direction:column;gap:0;max-width:680px;margin:0 auto}
+.stages-line{position:absolute;left:27px;top:28px;bottom:28px;width:2px;background:var(--border)}
+.stages-line-fill{width:100%;background:linear-gradient(to bottom,var(--accent),rgba(232,255,71,.2));height:0%;transition:height 1.5s cubic-bezier(.34,1.56,.64,1)}
+.stage-item{display:flex;align-items:center;gap:28px;padding:20px 0;position:relative;z-index:1}
+.stage-icon{width:56px;height:56px;flex-shrink:0;border-radius:50%;background:var(--card);border:2px solid var(--border);display:grid;place-items:center;color:var(--muted);transition:all .4s}
+.stage-item.animated .stage-icon{background:rgba(232,255,71,.1);border-color:var(--accent);color:var(--accent);box-shadow:0 0 24px rgba(232,255,71,.2)}
+.stage-text h4{font-size:18px;font-weight:600;transition:color .4s}
+.stage-item.animated .stage-text h4{color:var(--accent)}
+.stage-text p{font-size:13px;color:var(--muted);margin-top:4px}
+footer{border-top:1px solid var(--border);padding:40px 0}
+.footer-inner{display:flex;align-items:center;justify-content:space-between}
+.footer-copy{font-size:13px;color:var(--muted)}
+.footer-accent{color:var(--accent)}
+#loader{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px}
+.loader-logo{font-family:var(--font-d);font-size:64px;letter-spacing:6px;color:var(--text)}
+.loader-logo span{color:var(--accent)}
+.loader-bar{width:200px;height:2px;background:var(--border);border-radius:2px;overflow:hidden}
+.loader-bar-fill{height:100%;width:0%;background:var(--accent);transition:width .05s}
+@media(max-width:900px){.hero-inner{grid-template-columns:1fr;gap:48px}.how-grid{grid-template-columns:1fr}.nav-links{display:none}#cursor-dot,#cursor-ring{display:none}body{cursor:auto}.search-tab,.btn-search{cursor:pointer}}
+</style>
+</head>
+<body>
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+<div id="grain"></div>
+<div class="bg-grid"></div>
+
+<div id="loader">
+  <div class="loader-logo">TRACK<span>R</span></div>
+  <div class="loader-bar"><div class="loader-bar-fill" id="loader-fill"></div></div>
+</div>
+
+<header id="header">
+  <div class="container">
+    <nav>
+      <a href="#" class="logo">
+        <div class="logo-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+        </div>
+        <span class="logo-text">TRACK<span>R</span></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#como-funciona">Como funciona</a></li>
+        <li><a href="#etapas">Etapas</a></li>
+        <li><a href="admin/login.php" class="btn-admin">Painel Admin</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <div class="hero-badge" id="hero-badge">
+          <span class="hero-badge-dot"></span>Sistema em tempo real
+        </div>
+        <h1 class="hero-title" id="hero-title">
+          <span class="line">ONDE</span>
+          <span class="line line-accent">ESTÁ</span>
+          <span class="line line-outline">SEU</span>
+          <span class="line">PEDIDO?</span>
+        </h1>
+        <p class="hero-sub" id="hero-sub">Rastreie sua encomenda em segundos. Acompanhe cada etapa da entrega com precisão e em tempo real.</p>
+        <div class="hero-stats" id="hero-stats">
+          <div class="stat-item">
+            <span class="stat-num" data-target="12847">0</span>
+            <span class="stat-label">Entregas realizadas</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" data-target="98">0</span>
+            <span class="stat-label stat-pct">% satisfação</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" data-target="5">0</span>
+            <span class="stat-label">Etapas de rastreio</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right" id="hero-card">
+        <div class="search-card">
+          <p class="search-card-label">Rastreie agora</p>
+          <h2 class="search-card-title">Sua encomenda</h2>
+          <div class="search-tabs">
+            <button class="search-tab active" data-tab="cpf">Por CPF</button>
+            <button class="search-tab" data-tab="codigo">Por código</button>
+          </div>
+          <div class="search-field" id="field-cpf">
+            <svg class="search-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" class="search-field-input" id="input-cpf" placeholder="000.000.000-00" maxlength="14" autocomplete="off">
+          </div>
+          <div class="search-field" id="field-codigo" style="display:none">
+            <svg class="search-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            <input type="text" class="search-field-input" id="input-codigo" placeholder="TRK-0000000" maxlength="12" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px">
+          </div>
+          <p class="input-format" id="input-hint">Formato: 000.000.000-00</p>
+          <button class="btn-search" id="btn-search" onclick="buscarPedido()">
+            <div class="btn-search-inner">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Rastrear Encomenda
+            </div>
+          </button>
+          <div class="search-result" id="search-result"></div>
+          <div class="search-error" id="search-error">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="error-msg">Nenhuma encomenda encontrada.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-how" id="como-funciona">
+  <div class="container">
+    <span class="section-eyebrow">Como funciona</span>
+    <h2 class="section-title">Simples, rápido e <em>preciso</em></h2>
+    <div class="how-grid">
+      <div class="how-card" data-reveal>
+        <span class="how-num">01</span>
+        <div class="how-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <h3>Informe seus dados</h3>
+        <p>Digite seu CPF ou o código de rastreio fornecido no momento da compra para localizar sua encomenda.</p>
+      </div>
+      <div class="how-card" data-reveal>
+        <span class="how-num">02</span>
+        <div class="how-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+        <h3>Buscamos instantâneo</h3>
+        <p>Nossa plataforma consulta o banco de dados em tempo real e retorna a situação atual do pedido em milissegundos.</p>
+      </div>
+      <div class="how-card" data-reveal>
+        <span class="how-num">03</span>
+        <div class="how-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <h3>Acompanhe cada etapa</h3>
+        <p>Visualize em qual etapa sua encomenda se encontra com histórico completo de atualizações e horários precisos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-stages" id="etapas">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:64px;">
+      <span class="section-eyebrow">Jornada do pedido</span>
+      <h2 class="section-title">5 etapas, <em>zero dúvidas</em></h2>
+    </div>
+    <div class="stages-wrapper">
+      <div class="stages-line"><div class="stages-line-fill" id="stages-fill"></div></div>
+      <div class="stage-item" data-stage><div class="stage-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><div class="stage-text"><h4>Recebemos seu pedido</h4><p>Seu pedido foi registrado no sistema com sucesso.</p></div></div>
+      <div class="stage-item" data-stage><div class="stage-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div><div class="stage-text"><h4>O pedido já está conosco</h4><p>A encomenda está em nossas mãos e sendo preparada.</p></div></div>
+      <div class="stage-item" data-stage><div class="stage-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div class="stage-text"><h4>Em trânsito para sua área</h4><p>A encomenda está a caminho da sua região de entrega.</p></div></div>
+      <div class="stage-item" data-stage><div class="stage-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></div><div class="stage-text"><h4>Saiu para entrega</h4><p>O entregador está a caminho do seu endereço agora.</p></div></div>
+      <div class="stage-item" data-stage><div class="stage-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stage-text"><h4>Entregue</h4><p>Sua encomenda foi entregue com sucesso. Aproveite!</p></div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <p class="footer-copy">© 2025 <span class="footer-accent">TRACKR</span> — Todos os direitos reservados</p>
+      <a href="admin/login.php" class="footer-copy" style="color:var(--muted);text-decoration:none;transition:color .3s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">Acesso administrativo →</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Cursor
+const dot=document.getElementById('cursor-dot'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+(function animC(){rx+=(mx-rx)*.15;ry+=(my-ry)*.15;dot.style.cssText=`left:${mx}px;top:${my}px`;ring.style.cssText=`left:${rx}px;top:${ry}px`;requestAnimationFrame(animC)})();
+
+// Loader
+const fill=document.getElementById('loader-fill');let w=0;
+const iv=setInterval(()=>{w=Math.min(w+Math.random()*18,95);fill.style.width=w+'%';if(w>=95)clearInterval(iv)},80);
+window.addEventListener('load',()=>{fill.style.width='100%';setTimeout(()=>{gsap.to('#loader',{opacity:0,duration:.6,ease:'power2.inOut',onComplete:()=>document.getElementById('loader').style.display='none'});initAnim()},400)});
+
+gsap.registerPlugin(ScrollTrigger,TextPlugin);
+
+function initAnim(){
+  ScrollTrigger.create({start:'top -60px',onUpdate:s=>document.getElementById('header').classList.toggle('scrolled',s.progress>0)});
+  gsap.from('#hero-badge',{y:20,opacity:0,duration:.7,delay:.1,ease:'back.out(1.7)'});
+  gsap.from('#hero-title .line',{y:80,opacity:0,duration:.8,stagger:.12,delay:.25,ease:'expo.out'});
+  gsap.from('#hero-sub',{y:24,opacity:0,duration:.7,delay:.8,ease:'power3.out'});
+  gsap.from('#hero-stats',{y:20,opacity:0,duration:.6,delay:1,ease:'power3.out',onComplete:animCounters});
+  gsap.from('#hero-card',{x:60,opacity:0,duration:1,delay:.4,ease:'expo.out'});
+  gsap.utils.toArray('[data-reveal]').forEach((el,i)=>{
+    gsap.from(el,{scrollTrigger:{trigger:el,start:'top 85%'},y:50,opacity:0,duration:.8,delay:i*.12,ease:'power3.out'});
+  });
+  const stages=gsap.utils.toArray('[data-stage]');
+  stages.forEach((s,i)=>{
+    ScrollTrigger.create({trigger:s,start:'top 75%',onEnter:()=>{
+      s.classList.add('animated');
+      document.getElementById('stages-fill').style.height=((i+1)/stages.length*100)+'%';
+    }});
+  });
+}
+
+function animCounters(){
+  document.querySelectorAll('.stat-num').forEach(el=>{
+    const target=+el.dataset.target,isPct=el.nextElementSibling?.classList.contains('stat-pct');
+    gsap.to({v:0},{v:target,duration:1.8,ease:'power2.out',
+      onUpdate:function(){el.textContent=Math.round(this.targets()[0].v).toLocaleString('pt-BR')+(isPct?'%':'+')}});
+  });
+}
+
+// Tabs
+let modoAtivo='cpf';
+document.querySelectorAll('.search-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.search-tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    modoAtivo=btn.dataset.tab;
+    document.getElementById('field-cpf').style.display=modoAtivo==='cpf'?'block':'none';
+    document.getElementById('field-codigo').style.display=modoAtivo==='codigo'?'block':'none';
+    document.getElementById('input-hint').textContent=modoAtivo==='cpf'?'Formato: 000.000.000-00':'Formato: TRK-0000000';
+    limparResultado();
+  });
+});
+
+// Máscara CPF
+document.getElementById('input-cpf').addEventListener('input',function(){
+  let v=this.value.replace(/\D/g,'');
+  if(v.length>3)v=v.slice(0,3)+'.'+v.slice(3);
+  if(v.length>7)v=v.slice(0,7)+'.'+v.slice(7);
+  if(v.length>11)v=v.slice(0,11)+'-'+v.slice(11);
+  this.value=v;
+});
+
+['input-cpf','input-codigo'].forEach(id=>{
+  document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')buscarPedido()});
+});
+
+// Busca real na API
+async function buscarPedido(){
+  const valor=modoAtivo==='cpf'?document.getElementById('input-cpf').value.trim():document.getElementById('input-codigo').value.trim();
+  if(!valor)return;
+  limparResultado();
+  const btn=document.getElementById('btn-search');
+  btn.querySelector('.btn-search-inner').innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation:spin .7s linear infinite"><circle cx="12" cy="12" r="10" stroke-dasharray="30 60"/></svg> Buscando...`;
+  try{
+    const res=await fetch(`api/rastrear.php?tipo=${modoAtivo}&valor=${encodeURIComponent(valor)}`);
+    const data=await res.json();
+    btn.querySelector('.btn-search-inner').innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Rastrear Encomenda`;
+    if(data.sucesso) mostrarResultados(data.pedidos);
+    else mostrarErro(data.mensagem);
+  }catch(e){
+    btn.querySelector('.btn-search-inner').innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Rastrear Encomenda`;
+    mostrarErro('Erro de conexão. Verifique sua internet.');
+  }
+}
+
+const ETAPAS=[
+  {titulo:'Recebemos seu pedido',icon:`<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>`},
+  {titulo:'O pedido já está conosco',icon:`<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>`},
+  {titulo:'Em trânsito para sua área',icon:`<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>`},
+  {titulo:'Saiu para entrega',icon:`<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>`},
+  {titulo:'Entregue',icon:`<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>`},
+];
+const CHECK=`<polyline points="20 6 9 17 4 12"/>`;
+
+function mostrarResultados(pedidos){
+  const cont=document.getElementById('search-result');
+  // Múltiplos pedidos (busca por CPF)
+  if(pedidos.length>1){
+    cont.innerHTML=`<p style="font-size:12px;color:var(--muted);margin-bottom:16px;letter-spacing:1px;">${pedidos.length} PEDIDO(S) ENCONTRADO(S)</p><div class="pedidos-list">${pedidos.map(p=>pedidoHTML(p)).join('')}</div>`;
+  } else {
+    cont.innerHTML=pedidoHTML(pedidos[0]);
+  }
+  cont.classList.add('visible');
+  gsap.from('.step',{x:-20,opacity:0,duration:.5,stagger:.1,ease:'power3.out'});
+  // Barras de progresso
+  setTimeout(()=>{
+    document.querySelectorAll('.timeline-prog').forEach(el=>{el.style.height=el.dataset.h+'%'});
+  },100);
+}
+
+function pedidoHTML(p){
+  const pct=((p.etapa_atual.ordem-1)/4)*100;
+  const stepsHTML=ETAPAS.map((et,i)=>{
+    const num=i+1,done=num<p.etapa_atual.ordem,active=num===p.etapa_atual.ordem;
+    const cls=done?'done':active?'active':'pending';
+    // Pega data do histórico se disponível
+    const hist=p.historico.find(h=>h.ordem===num);
+    const tempo=hist?new Date(hist.registrado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+    return `<div class="step ${cls}"><div class="step-dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">${done?CHECK:et.icon}</svg></div><div class="step-info"><p class="step-label">${et.titulo}</p>${(done||active)&&tempo?`<p class="step-time">${tempo}</p>`:''}</div></div>`;
+  }).join('');
+  return `<div style="margin-bottom:16px;"><div class="result-header"><div><p class="result-code">${p.codigo}</p><p class="result-name">${p.cliente_nome}${p.descricao?` <span style="font-weight:300;color:var(--muted);font-size:13px;">· ${p.descricao}</span>`:''}` +
+    `</p></div><span class="result-badge">${p.etapa_atual.titulo}</span></div>` +
+    `<div class="timeline"><div class="timeline-track"><div class="timeline-progress timeline-prog" data-h="${pct}" style="height:0%"></div></div>${stepsHTML}</div></div>`;
+}
+
+function mostrarErro(msg){
+  document.getElementById('error-msg').textContent=msg||'Nenhuma encomenda encontrada.';
+  document.getElementById('search-error').classList.add('visible');
+}
+function limparResultado(){
+  document.getElementById('search-result').innerHTML='';
+  document.getElementById('search-result').classList.remove('visible');
+  document.getElementById('search-error').classList.remove('visible');
+}
+
+const style=document.createElement('style');
+style.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(style);
+</script>
+</body>
+</html>
